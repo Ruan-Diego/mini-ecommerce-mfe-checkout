@@ -22,7 +22,7 @@ const rotulo = (e: EnderecoDados) =>
 /** Etapa 1: escolher um endereço salvo ou preencher um novo. Seguir leva ao frete. */
 export function Endereco() {
   return (
-    <LayoutCheckout etapa="Endereço" titulo="Endereço de entrega">
+    <LayoutCheckout etapa="Endereço" titulo="Onde entregamos?">
       {() => <Escolha />}
     </LayoutCheckout>
   );
@@ -173,7 +173,7 @@ function Escolha() {
         </div>
       )}
 
-      <div className="chk-acoes">
+      <div className="chk-acoes chk-acoes-etapa">
         {salvos.length > 0 && (
           <Button type="button" variante="secundario" onClick={() => setNovo((n) => !n)}>
             {novo ? 'Usar um endereço salvo' : 'Novo endereço'}

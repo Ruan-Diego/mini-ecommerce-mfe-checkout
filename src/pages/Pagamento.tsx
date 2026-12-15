@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Button, Input } from '@ruan-diego/mini-design-system';
+import { Button, Input, Pill, ProductObject } from '@ruan-diego/mini-design-system';
 import type { FotoDoCarrinho } from '../api/checkout';
 import { criarPedido, novaChaveDeIdempotencia } from '../api/pedidos';
 import { ErroDeApi } from '../api/http';
@@ -159,53 +159,63 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
               setMensagem(null);
             }}
           >
-            {m === 'CARTAO' ? 'Cartão' : 'Pix'}
+            {m === 'CARTAO' ? 'Cartão de crédito' : 'Pix'}
           </button>
         ))}
       </div>
 
       <div role="tabpanel" id="painel-pagamento" aria-labelledby={`aba-${metodo}`} className="chk-painel">
         {metodo === 'CARTAO' ? (
-          <>
-            {campo('numero', 'Número do cartão', {
-              inputMode: 'numeric',
-              autoComplete: 'cc-number',
-              onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setCampos((c) => ({ ...c, numero: formatarNumero(ev.target.value) })),
-            })}
-            {campo('nome', 'Nome impresso no cartão', { autoComplete: 'cc-name' })}
-            <div className="chk-linha2">
-              {campo('validade', 'Validade (MM/AA)', {
+          <div className="chk-cartao">
+            <div className="chk-cartao-campos">
+              {campo('numero', 'Número do cartão', {
                 inputMode: 'numeric',
-                autoComplete: 'cc-exp',
-                placeholder: 'MM/AA',
-                onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setCampos((c) => ({ ...c, validade: formatarValidade(ev.target.value) })),
+                autoComplete: 'cc-number',
+                onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setCampos((c) => ({ ...c, numero: formatarNumero(ev.target.value) })),
               })}
-              {campo('cvv', 'CVV', {
-                inputMode: 'numeric',
-                autoComplete: 'cc-csc',
-                maxLength: 4,
-                onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setCampos((c) => ({ ...c, cvv: soDigitos(ev.target.value) })),
-              })}
+              {campo('nome', 'Nome impresso no cartão', { autoComplete: 'cc-name' })}
+              <div className="chk-linha2">
+                {campo('validade', 'Validade (MM/AA)', {
+                  inputMode: 'numeric',
+                  autoComplete: 'cc-exp',
+                  placeholder: 'MM/AA',
+                  onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setCampos((c) => ({ ...c, validade: formatarValidade(ev.target.value) })),
+                })}
+                {campo('cvv', 'CVV', {
+                  inputMode: 'numeric',
+                  autoComplete: 'cc-csc',
+                  maxLength: 4,
+                  onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setCampos((c) => ({ ...c, cvv: soDigitos(ev.target.value) })),
+                })}
+              </div>
+              <div className="chk-campo">
+                <label htmlFor="cartao-parcelas">Parcelas</label>
+                <select id="cartao-parcelas" className="chk-select" value={parcelas} onChange={(ev) => setParcelas(Number(ev.target.value))}>
+                  {PARCELAS.map((n) => (
+                    <option key={n} value={n}>
+                      {n}× de {formatarPreco(total / n)}
+                      {n > 1 ? ' sem juros' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div className="chk-campo">
-              <label htmlFor="cartao-parcelas">Parcelas</label>
-              <select id="cartao-parcelas" className="chk-select" value={parcelas} onChange={(ev) => setParcelas(Number(ev.target.value))}>
-                {PARCELAS.map((n) => (
-                  <option key={n} value={n}>
-                    {n}× de {formatarPreco(total / n)}
-                    {n > 1 ? ' sem juros' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </>
+            <CartaoDesenhado campos={campos} />
+          </div>
         ) : (
-          <p style={{ margin: 0 }}>Ao confirmar, geramos um código Pix copia e cola. O código vale 30 minutos.</p>
+          <div className="chk-pix-aviso">
+            <ProductObject material="lime" style={{ width: 72 }} />
+            <p>
+              <span className="h4">Pagamento instantâneo</span>
+              <span className="muted">Ao confirmar, geramos um QR code e um código copia e cola. Ele vale 30 minutos.</span>
+            </p>
+          </div>
         )}
       </div>
 
       {mensagem && (
         <div className="chk-recusa" role="alert">
+          {mensagem.tipo === 'recusa' && <Pill tom="erro">Recusado</Pill>}
           <p>
             {mensagem.tipo === 'recusa' && `Pagamento recusado: ${mensagem.texto}. Nada foi cobrado. Confira os dados ou use outra forma de pagamento.`}
             {mensagem.tipo === 'cancelado' && `O pedido anterior foi cancelado: ${mensagem.texto}. Você pode tentar de novo com os mesmos itens.`}
@@ -219,13 +229,9 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
         </div>
       )}
 
-      <p className="muted" style={{ margin: 0 }}>
-        Os dados do cartão vão direto ao gateway de pagamento e não são salvos na loja.
-      </p>
-
-      <div className="chk-acoes">
+      <div className="chk-acoes chk-acoes-etapa">
         <Button type="button" variante="secundario" disabled={enviando} onClick={() => navigate(`${basePath}/frete`)}>
-          Voltar
+          <span aria-hidden="true">←</span> Voltar
         </Button>
         <Button type="submit" disabled={enviando}>
           {enviando ? (
@@ -238,6 +244,25 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
           )}
         </Button>
       </div>
+
+      <p className="muted chk-nota">Os dados do cartão vão direto ao gateway de pagamento e não são salvos na loja.</p>
     </form>
+  );
+}
+
+/** Cartão ao lado do formulário, que acompanha o que é digitado. Decorativo: os campos já dizem tudo isso. */
+function CartaoDesenhado({ campos }: { campos: CamposCartao }) {
+  return (
+    <div className="chk-plastico" aria-hidden="true">
+      <ProductObject className="chk-plastico-objeto" />
+      <span className="logo">
+        mini<span className="ac">.</span>
+      </span>
+      <span className="mono chk-plastico-numero">•••• •••• •••• {soDigitos(campos.numero).slice(12, 16).padEnd(4, '•')}</span>
+      <span className="chk-plastico-rodape">
+        <span>{campos.nome.trim().toUpperCase() || 'SEU NOME'}</span>
+        <span>{campos.validade || 'MM/AA'}</span>
+      </span>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button } from '@ruan-diego/mini-design-system';
+import { Button, Pill } from '@ruan-diego/mini-design-system';
 import { pagamentosDoPedido, simularPagamentoPix, type Pagamento } from '../api/pagamentos';
 import { cancelarPedido, obterPedido } from '../api/pedidos';
 import { QrCode } from '../components/QrCode';
@@ -149,7 +149,7 @@ export function Pix() {
   if (!pagamento) {
     return (
       <section className="wrap chk">
-        <h1 className="h2">Aguardando Pix</h1>
+        <h1 className="h2">Pague com Pix</h1>
         {erro ? (
           <div className="chk-erro" role="alert">
             <p>{erro}</p>
@@ -165,12 +165,21 @@ export function Pix() {
   }
 
   return (
-    <section className="wrap chk">
-      <h1 className="h2">{expirado ? 'Pix expirado' : 'Aguardando pagamento via Pix'}</h1>
-      <div className="chk-painel chk-pix">
+    <div className="page dots">
+      <div className="glow chk-brilho" />
+      <section className="wrap chk chk-centro">
+        {!expirado && (
+          <div role="status">
+            <Pill tom="aviso">
+              <span className="chk-ponto" aria-hidden="true" />
+              Aguardando pagamento
+            </Pill>
+          </div>
+        )}
+        <h1 className="h2 chk-titulo-grande">{expirado ? 'Pix expirado' : 'Pague com Pix'}</h1>
         {expirado ? (
           <>
-            <p role="alert" style={{ margin: 0 }}>
+            <p role="alert" className="muted chk-chamada">
               O prazo de 30 minutos acabou e o pedido foi cancelado. Nada foi cobrado.
             </p>
             <div className="chk-acoes">
@@ -184,41 +193,47 @@ export function Pix() {
           </>
         ) : (
           <>
-            {pagamento.pixCodigo && <QrCode texto={pagamento.pixCodigo} rotulo="QR code do Pix" />}
-            <p className="muted" style={{ margin: 0 }}>
-              Valor: <strong className="chk-valor">{formatarPreco(pagamento.valor)}</strong>
-            </p>
-            <div>
-              <label htmlFor="pix-codigo" className="muted" style={{ display: 'block', marginBottom: 4 }}>
-                Pix copia e cola
-              </label>
-              <textarea id="pix-codigo" className="chk-codigo" readOnly rows={3} value={pagamento.pixCodigo ?? ''} />
+            <p className="muted chk-chamada">Abra o app do seu banco, escolha Pix e escaneie o código. A confirmação aparece aqui sozinha.</p>
+            <div className="card chk-pix">
+              {pagamento.pixCodigo && <QrCode texto={pagamento.pixCodigo} rotulo="QR code do Pix" />}
+              <div className="chk-pix-dados">
+                <p>
+                  <span className="lbl">Valor</span>
+                  <span className="price chk-pix-valor">{formatarPreco(pagamento.valor)}</span>
+                </p>
+                {restante !== null && (
+                  <p>
+                    <span className="lbl">Expira em</span>
+                    <span className="mono chk-pix-tempo" role="timer" aria-label="Expira em" aria-live="off">
+                      {formatarRestante(restante)}
+                    </span>
+                  </p>
+                )}
+                <div className="field">
+                  <label htmlFor="pix-codigo">Pix copia e cola</label>
+                  <div className="chk-pix-codigo">
+                    <input id="pix-codigo" className="input mono" readOnly value={pagamento.pixCodigo ?? ''} onFocus={(ev) => ev.target.select()} />
+                    <Button variante="secundario" onClick={() => void copiar()}>
+                      {copiado ? 'Copiado' : 'Copiar'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </div>
+            <p aria-live="polite" className="sr">
+              {copiado ? 'Código copiado.' : ''}
+            </p>
             <div className="chk-acoes">
-              <Button onClick={() => void copiar()}>Copiar</Button>
               {SIMULAR && (
-                <Button variante="secundario" onClick={() => void simular()} disabled={ocupado}>
+                <Button onClick={() => void simular()} disabled={ocupado}>
                   Simular pagamento
                 </Button>
               )}
-              <Button variante="ghost" onClick={() => void executar(trocarFormaDePagamento)} disabled={ocupado}>
+              <Button variante="secundario" onClick={() => void executar(trocarFormaDePagamento)} disabled={ocupado}>
                 Trocar forma de pagamento
               </Button>
             </div>
-            <p aria-live="polite" className="muted" style={{ margin: 0, minHeight: 24 }}>
-              {copiado ? 'Código copiado.' : ''}
-            </p>
-            {restante !== null && (
-              <p style={{ margin: 0 }}>
-                O código expira em{' '}
-                <strong className="chk-valor" role="timer" aria-live="off">
-                  {formatarRestante(restante)}
-                </strong>
-              </p>
-            )}
-            <p style={{ margin: 0 }} role="status">
-              Aguardando pagamento…
-            </p>
+            <p className="muted mono chk-nota">Consultando o status a cada {INTERVALO_DA_CONSULTA_MS / 1000} segundos</p>
           </>
         )}
         {erro && (
@@ -226,7 +241,7 @@ export function Pix() {
             {erro}
           </p>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

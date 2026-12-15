@@ -54,7 +54,7 @@ describe('tela Pedido confirmado', () => {
     fetchFalso(rotas());
     montar('/checkout/confirmado/ped-12345678');
     expect(await screen.findByText(/Obrigado pela compra/)).toHaveTextContent('#10482');
-    const resumo = screen.getByRole('complementary', { name: 'Resumo do pedido' });
+    const resumo = screen.getByRole('region', { name: 'Resumo do pedido' });
     expect(resumo).toHaveTextContent('2× Esfera Chrome');
     expect(resumo).toHaveTextContent('244,90');
     expect(resumo).toHaveTextContent(/Desconto \(MINI10\)−\s*R\$\s*25,00/);
