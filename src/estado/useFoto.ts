@@ -9,7 +9,7 @@ export type EstadoFoto =
 
 /** Carrega a foto final do carrinho ao entrar numa etapa. Erro e "tentar de novo" ficam por conta da tela. */
 export function useFoto(): EstadoFoto {
-  const { getToken, eventBus } = useCheckout();
+  const { getToken, eventBus, compra } = useCheckout();
   const [estado, setEstado] = useState<EstadoFoto>({ situacao: 'carregando' });
   const [tentativa, setTentativa] = useState(0);
 
@@ -37,5 +37,8 @@ export function useFoto(): EstadoFoto {
     };
   }, [getToken, tentativa, recarregar]);
 
+  // Depois que o pedido é criado, o carrinho-service esvazia o carrinho. Enquanto o cliente não pagou, a compra
+  // continua sendo aquela: o carrinho vazio não derruba a tela. Se ele montou outro carrinho, vale o novo.
+  if (estado.situacao === 'pronto' && estado.foto.itens.length === 0 && compra) return { situacao: 'pronto', foto: compra };
   return estado;
 }

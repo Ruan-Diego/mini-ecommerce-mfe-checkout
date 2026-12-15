@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '@ruan-diego/mini-design-system';
-import { cotarFrete } from '../api/frete';
+import { cotarFrete, itensDaCotacao } from '../api/frete';
 import type { FotoDoCarrinho } from '../api/checkout';
 import { LayoutCheckout } from '../components/LayoutCheckout';
 import { useCheckout, type OpcaoDeFrete } from '../estado/CheckoutContext';
@@ -28,9 +28,10 @@ function Opcoes({ foto, cep }: { foto: FotoDoCarrinho; cep: string }) {
   const [cotacao, setCotacao] = useState<Cotacao>({ situacao: 'carregando' });
   const [tentativa, setTentativa] = useState(0);
 
+  const itens = itensDaCotacao(foto);
   useEffect(() => {
     const controle = new AbortController();
-    cotarFrete(getToken, cep, foto.subtotal, controle.signal)
+    cotarFrete(getToken, cep, foto, controle.signal)
       .then((opcoes) => {
         setCotacao({ situacao: 'pronta', opcoes });
         // Mantém a escolha anterior se ela ainda existe; senão, pré-seleciona a mais barata.
@@ -43,9 +44,9 @@ function Opcoes({ foto, cep }: { foto: FotoDoCarrinho; cep: string }) {
         setCotacao({ situacao: 'erro', mensagem: e instanceof Error ? e.message : '' });
       });
     return () => controle.abort();
-    // A cotação refaz só se o CEP, o subtotal ou a tentativa mudarem; `frete` é lido uma vez, na chegada.
+    // A cotação refaz só se o CEP, os itens, o subtotal ou a tentativa mudarem; `frete` é lido uma vez, na chegada.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getToken, cep, foto.subtotal, tentativa]);
+  }, [getToken, cep, itens, foto.subtotal, tentativa]);
 
   if (cotacao.situacao === 'carregando') return <div className="chk-skeleton" role="status" aria-label="Calculando o frete" />;
 

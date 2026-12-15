@@ -35,7 +35,7 @@ describe('tela Frete', () => {
     expect(screen.getByRole('navigation', { name: 'Etapas do checkout' }).querySelector('[aria-current="step"]')).toHaveTextContent('Frete');
 
     const cotacao = chamadas.find((c) => c.url.startsWith('/pedidos/fretes/cotacao'))!;
-    expect(cotacao.url).toBe('/pedidos/fretes/cotacao?cep=01310100&subtotal=250.00');
+    expect(cotacao.url).toBe('/pedidos/fretes/cotacao?cep=01310100&subtotal=250.00&itens=p1:2,p2:1');
     expect(cotacao.metodo).toBe('GET');
   });
 
@@ -44,9 +44,10 @@ describe('tela Frete', () => {
     await irParaOFrete();
     const resumo = screen.getByRole('complementary', { name: 'Resumo do pedido' });
 
-    await waitFor(() => expect(within(resumo).getByText(/269,90/)).toBeInTheDocument()); // 250 + 19,90
+    await waitFor(() => expect(within(resumo).getByText(/244,90/)).toBeInTheDocument()); // 250 − 25 + 19,90
     await userEvent.click(screen.getByRole('radio', { name: /Expresso/ }));
-    expect(within(resumo).getByText(/284,90/)).toBeInTheDocument(); // 250 + 34,90
+    expect(within(resumo).getByText(/259,90/)).toBeInTheDocument(); // 250 − 25 + 34,90
+    expect(within(resumo).getByText('Desconto (MINI10)').nextSibling).toHaveTextContent(/−\s*R\$\s*25,00/);
     expect(within(resumo).getByText(/34,90/, { selector: 'dd' })).toBeInTheDocument();
   });
 

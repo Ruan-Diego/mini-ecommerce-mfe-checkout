@@ -7,10 +7,12 @@ import { ErroDeApi } from '../api/http';
 import { pagar } from '../api/pagamentos';
 import { LayoutCheckout } from '../components/LayoutCheckout';
 import { useCheckout } from '../estado/CheckoutContext';
-import { formatarPreco } from '../formato';
+import { formatarPreco, totalDaCompra } from '../formato';
+import { devolverAoCarrinho } from './devolverAoCarrinho';
 import { formatarNumero, formatarValidade, soDigitos, validarCartao, type CamposCartao, type ErrosCartao } from './cartao';
 
 type Metodo = 'CARTAO' | 'PIX';
+const PARCELAS = [1, 2, 3] as const;
 const VAZIO: CamposCartao = { numero: '', nome: '', validade: '', cvv: '' };
 
 /** Etapa 3: pagar com cartão ou Pix. Sem endereço ou frete escolhidos, volta para a etapa que falta. */
@@ -26,15 +28,16 @@ export function Pagamento() {
 }
 
 function Formulario({ foto }: { foto: FotoDoCarrinho }) {
-  const { basePath, getToken, eventBus, endereco, frete, pedidoPendente, guardarPedido } = useCheckout();
+  const { basePath, getToken, eventBus, endereco, frete, pedidoPendente, guardarPedido, guardarCompra } = useCheckout();
   const navigate = useNavigate();
   const [metodo, setMetodo] = useState<Metodo>('CARTAO');
   const [campos, setCampos] = useState<CamposCartao>(VAZIO);
   const [erros, setErros] = useState<ErrosCartao>({});
+  const [parcelas, setParcelas] = useState(1);
   const [enviando, setEnviando] = useState(false);
-  // Pedido cancelado (pagamento recusado ou já cancelado no servidor): a tela só oferece voltar à loja.
-  const [cancelado, setCancelado] = useState(false);
-  const [mensagem, setMensagem] = useState<{ tipo: 'recusa' | 'erro'; texto: string } | null>(null);
+  // 'recusa' e 'cancelado': o pedido foi cancelado no servidor. A próxima tentativa cria outro pedido com os mesmos
+  // itens, endereço e frete; o cliente não precisa remontar nada.
+  const [mensagem, setMensagem] = useState<{ tipo: 'recusa' | 'cancelado' | 'erro'; texto: string } | null>(null);
 
   // Trava contra clique duplo: o `enviando` do estado só vale no próximo render, e dois cliques podem chegar
   // antes dele. O ref muda na hora, então o segundo clique encontra a trava fechada.
@@ -44,12 +47,18 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
   const chavePedido = useRef<string | null>(null);
   const chavePagamento = useRef<string | null>(null);
 
-  const total = foto.subtotal + (frete?.valor ?? 0);
-  const assinatura = JSON.stringify({ e: endereco, f: frete?.codigo, i: foto.itens.map((i) => [i.produtoId, i.quantidade, i.precoUnitario]) });
+  const total = totalDaCompra(foto, frete);
+  const assinatura = JSON.stringify({ e: endereco, f: frete?.codigo, d: foto.desconto, i: foto.itens.map((i) => [i.produtoId, i.quantidade, i.precoUnitario]) });
+
+  // "Voltar" do navegador na tela do Pix: o pedido desta compra já tem um Pix em aberto. Pagar de novo aqui daria
+  // 409, então o cliente volta para o Pix, onde pode trocar a forma de pagamento.
+  if (pedidoPendente?.aguardandoPix && pedidoPendente.assinatura === assinatura) {
+    return <Navigate to={`${basePath}/pix/${pedidoPendente.id}`} replace />;
+  }
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
-    if (emAndamento.current || cancelado || !endereco || !frete) return;
+    if (emAndamento.current || !endereco || !frete) return;
 
     if (metodo === 'CARTAO') {
       const encontrados = validarCartao(campos);
@@ -68,13 +77,15 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
     // pagaria o pedido outra vez. Recusa e erro soltam a trava para o cliente tentar de novo.
     let soltarTrava = true;
     try {
-      // 1) Pedido: criado uma vez por compra. Depois de uma recusa, a nova tentativa paga o MESMO pedido.
+      // 1) Pedido: criado uma vez por tentativa. Se a resposta do pagamento se perdeu na rede, repetir paga o MESMO
+      // pedido; depois de uma recusa (que cancela o pedido), a nova tentativa cria outro.
       let pedido = pedidoPendente?.assinatura === assinatura ? pedidoPendente : null;
       if (!pedido) {
         chavePedido.current ??= novaChaveDeIdempotencia();
         const criado = await criarPedido(getToken, foto, endereco, frete.codigo, chavePedido.current);
         pedido = { id: criado.id, total: criado.total, assinatura };
         guardarPedido(pedido);
+        guardarCompra(foto);
         chavePedido.current = null;
       }
 
@@ -82,14 +93,14 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
       chavePagamento.current ??= novaChaveDeIdempotencia();
       let pagamento;
       try {
-        pagamento = await pagar(getToken, pedido.id, pedido.total, metodo, chavePagamento.current, metodo === 'CARTAO' ? soDigitos(campos.numero) : undefined);
+        const cartao = metodo === 'CARTAO' ? { numero: soDigitos(campos.numero), parcelas } : undefined;
+        pagamento = await pagar(getToken, pedido.id, pedido.total, metodo, chavePagamento.current, cartao);
       } catch (e) {
         if (e instanceof ErroDeApi && e.status === 409) {
           // O pedido já foi cancelado (pagamento recusado antes, estoque, prazo): não há o que pagar neste pedido.
           chavePagamento.current = null;
           guardarPedido(null);
-          setCancelado(true);
-          setMensagem({ tipo: 'erro', texto: e.message });
+          setMensagem({ tipo: 'cancelado', texto: e.message });
           return;
         }
         throw e;
@@ -97,15 +108,16 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
       chavePagamento.current = null;
 
       if (pagamento.status === 'RECUSADO') {
-        // Pagamento recusado cancela o pedido (e libera o estoque): uma nova tentativa exige uma nova compra.
+        // Pagamento recusado cancela o pedido (e libera o estoque): a nova tentativa cria um pedido novo.
         guardarPedido(null);
-        setCancelado(true);
         setMensagem({ tipo: 'recusa', texto: pagamento.motivoRecusa ?? 'O pagamento foi recusado.' });
       } else if (metodo === 'PIX') {
         soltarTrava = false;
+        guardarPedido({ ...pedido, aguardandoPix: true });
         navigate(`${basePath}/pix/${pedido.id}`);
       } else {
         soltarTrava = false;
+        guardarCompra(null);
         navigate(`${basePath}/confirmado/${pedido.id}`);
       }
     } catch (e) {
@@ -175,6 +187,17 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
                 onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setCampos((c) => ({ ...c, cvv: soDigitos(ev.target.value) })),
               })}
             </div>
+            <div className="chk-campo">
+              <label htmlFor="cartao-parcelas">Parcelas</label>
+              <select id="cartao-parcelas" className="chk-select" value={parcelas} onChange={(ev) => setParcelas(Number(ev.target.value))}>
+                {PARCELAS.map((n) => (
+                  <option key={n} value={n}>
+                    {n}× de {formatarPreco(total / n)}
+                    {n > 1 ? ' sem juros' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
           </>
         ) : (
           <p style={{ margin: 0 }}>Ao confirmar, geramos um código Pix copia e cola. O código vale 30 minutos.</p>
@@ -184,38 +207,37 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
       {mensagem && (
         <div className="chk-recusa" role="alert">
           <p>
-            {mensagem.tipo === 'recusa'
-              ? `Pagamento recusado: ${mensagem.texto}. O pedido foi cancelado e o estoque liberado; volte à loja e refaça a compra.`
-              : cancelado
-                ? `Este pedido foi cancelado. ${mensagem.texto}`
-                : `Não foi possível concluir o pagamento. ${mensagem.texto}`}
+            {mensagem.tipo === 'recusa' && `Pagamento recusado: ${mensagem.texto}. Nada foi cobrado. Confira os dados ou use outra forma de pagamento.`}
+            {mensagem.tipo === 'cancelado' && `O pedido anterior foi cancelado: ${mensagem.texto}. Você pode tentar de novo com os mesmos itens.`}
+            {mensagem.tipo === 'erro' && `Não foi possível concluir o pagamento. ${mensagem.texto}`}
           </p>
+          {mensagem.tipo !== 'erro' && (
+            <Button type="button" variante="ghost" pequeno onClick={() => devolverAoCarrinho(eventBus, foto.itens)}>
+              Devolver os itens ao carrinho
+            </Button>
+          )}
         </div>
       )}
 
-      {cancelado ? (
-        <div className="chk-acoes">
-          <Button type="button" onClick={() => eventBus.emit('navegar', { rota: '/' })}>
-            Voltar à loja
-          </Button>
-        </div>
-      ) : (
-        <div className="chk-acoes">
-          <Button type="button" variante="secundario" disabled={enviando} onClick={() => navigate(`${basePath}/frete`)}>
-            Voltar
-          </Button>
-          <Button type="submit" disabled={enviando}>
-            {enviando ? (
-              <>
-                <span className="chk-spinner" aria-hidden="true" />
-                Processando…
-              </>
-            ) : (
-              `Pagar ${formatarPreco(total)}`
-            )}
-          </Button>
-        </div>
-      )}
+      <p className="muted" style={{ margin: 0 }}>
+        Os dados do cartão vão direto ao gateway de pagamento e não são salvos na loja.
+      </p>
+
+      <div className="chk-acoes">
+        <Button type="button" variante="secundario" disabled={enviando} onClick={() => navigate(`${basePath}/frete`)}>
+          Voltar
+        </Button>
+        <Button type="submit" disabled={enviando}>
+          {enviando ? (
+            <>
+              <span className="chk-spinner" aria-hidden="true" />
+              Processando…
+            </>
+          ) : (
+            `Pagar ${formatarPreco(total)}`
+          )}
+        </Button>
+      </div>
     </form>
   );
 }

@@ -7,7 +7,7 @@ import { MatchersV3 } from '@pact-foundation/pact';
 import { pagamentosDoPedido, pagar } from '../pagamentos';
 import { AUTORIZACAO, IDEMPOTENCIA, instante, JSON_UTF8, novoPact, obterToken, PEDIDO } from './apoio';
 
-const { eachLike, number, string, uuid, regex, nullValue } = MatchersV3;
+const { eachLike, number, integer, string, uuid, regex, nullValue } = MatchersV3;
 
 const provider = novoPact('pagamento-service');
 
@@ -39,18 +39,27 @@ describe('contrato mfe-checkout → pagamento-service', () => {
         method: 'POST',
         path: '/pagamentos/pagamentos',
         headers: cabecalhosDoPost,
-        body: { pedidoId: PEDIDO, valor: 219.9, metodo: 'CARTAO', numeroCartao: '4242424242424242' },
+        body: { pedidoId: PEDIDO, valor: 219.9, metodo: 'CARTAO', numeroCartao: '4242424242424242', parcelas: 3 },
       })
       .willRespondWith({
         status: 201,
         headers: { 'Content-Type': JSON_UTF8 },
-        body: { ...comum, metodo: 'CARTAO', status: 'APROVADO', pixCodigo: nullValue(), motivoRecusa: nullValue() },
+        body: {
+          ...comum,
+          metodo: 'CARTAO',
+          status: 'APROVADO',
+          parcelas: integer(3),
+          finalCartao: regex(/\d{4}/.source, '4242'),
+          pixCodigo: nullValue(),
+          motivoRecusa: nullValue(),
+        },
       });
 
     await provider.executeTest(async (mock) => {
       vi.stubEnv('VITE_API_URL', mock.url);
-      const pagamento = await pagar(obterToken, PEDIDO, 219.9, 'CARTAO', 'chave-1', '4242424242424242');
+      const pagamento = await pagar(obterToken, PEDIDO, 219.9, 'CARTAO', 'chave-1', { numero: '4242424242424242', parcelas: 3 });
       expect(pagamento.status).toBe('APROVADO');
+      expect(pagamento.parcelas).toBe(3);
     });
   });
 
@@ -62,7 +71,7 @@ describe('contrato mfe-checkout → pagamento-service', () => {
         method: 'POST',
         path: '/pagamentos/pagamentos',
         headers: cabecalhosDoPost,
-        body: { pedidoId: PEDIDO, valor: 219.9, metodo: 'CARTAO', numeroCartao: '4111111111111111' },
+        body: { pedidoId: PEDIDO, valor: 219.9, metodo: 'CARTAO', numeroCartao: '4111111111111111', parcelas: 1 },
       })
       .willRespondWith({
         status: 201,
@@ -72,7 +81,7 @@ describe('contrato mfe-checkout → pagamento-service', () => {
 
     await provider.executeTest(async (mock) => {
       vi.stubEnv('VITE_API_URL', mock.url);
-      const pagamento = await pagar(obterToken, PEDIDO, 219.9, 'CARTAO', 'chave-2', '4111111111111111');
+      const pagamento = await pagar(obterToken, PEDIDO, 219.9, 'CARTAO', 'chave-2', { numero: '4111111111111111', parcelas: 1 });
       expect(pagamento.status).toBe('RECUSADO');
       expect(pagamento.motivoRecusa).toBeTruthy();
     });
@@ -120,7 +129,7 @@ describe('contrato mfe-checkout → pagamento-service', () => {
       .willRespondWith({
         status: 200,
         headers: { 'Content-Type': JSON_UTF8 },
-        body: eachLike({ ...comum, metodo: string('PIX'), status: regex(/PENDENTE|APROVADO|RECUSADO|EXPIRADO|ESTORNADO/.source, 'PENDENTE') }),
+        body: eachLike({ ...comum, metodo: string('PIX'), parcelas: integer(1), status: regex(/PENDENTE|APROVADO|RECUSADO|EXPIRADO|ESTORNADO/.source, 'PENDENTE') }),
       });
 
     await provider.executeTest(async (mock) => {

@@ -12,6 +12,7 @@ export const FOTO: FotoDoCarrinho = {
   ],
   quantidadeTotal: 3,
   subtotal: 250,
+  cupom: { codigo: 'MINI10' },
   desconto: 25,
   total: 225,
 };

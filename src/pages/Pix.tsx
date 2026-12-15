@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@ruan-diego/mini-design-system';
 import { pagamentosDoPedido, simularPagamentoPix, type Pagamento } from '../api/pagamentos';
+import { cancelarPedido, obterPedido } from '../api/pedidos';
 import { QrCode } from '../components/QrCode';
 import { useCheckout } from '../estado/CheckoutContext';
 import { formatarPreco } from '../formato';
+import { devolverAoCarrinho } from './devolverAoCarrinho';
 import '../components/checkout.css';
 
 /** Intervalo da consulta do status do pagamento. */
@@ -29,7 +31,7 @@ const maisRecentePix = (lista: Pagamento[]) =>
 /** Tela Aguardando Pix: QR code, copia e cola, contagem de 30 minutos e consulta do status a cada 5 s. */
 export function Pix() {
   const { pedidoId = '' } = useParams();
-  const { basePath, getToken, eventBus } = useCheckout();
+  const { basePath, getToken, eventBus, endereco, frete, compra, guardarPedido } = useCheckout();
   const navigate = useNavigate();
   const [pagamento, setPagamento] = useState<Pagamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -96,6 +98,41 @@ export function Pix() {
     }
   }
 
+  /**
+   * Recomeça a compra de um pedido cancelado. Com endereço, frete e itens ainda na memória, volta direto para o
+   * pagamento, que cria outro pedido. Se a página foi recarregada, os itens saem do pedido e voltam ao carrinho.
+   */
+  async function recomecar() {
+    guardarPedido(null);
+    if (endereco && frete && compra) {
+      navigate(`${basePath}/pagamento`);
+      return;
+    }
+    devolverAoCarrinho(eventBus, (await obterPedido(getToken, pedidoId)).itens);
+  }
+
+  /**
+   * O pagamento-service só aceita um pagamento em andamento por pedido. Trocar a forma de pagamento é cancelar este
+   * pedido (o código Pix deixa de valer e o estoque é liberado) e pagar um pedido novo.
+   */
+  async function trocarFormaDePagamento() {
+    await cancelarPedido(getToken, pedidoId);
+    await recomecar();
+  }
+
+  async function executar(acao: () => Promise<void>) {
+    if (ocupado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      await acao();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível continuar. Tente de novo.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function simular() {
     if (!pagamento || ocupado) return;
     setOcupado(true);
@@ -134,10 +171,15 @@ export function Pix() {
         {expirado ? (
           <>
             <p role="alert" style={{ margin: 0 }}>
-              O código Pix expirou e o pedido foi cancelado (o estoque é liberado). Volte à loja e refaça a compra.
+              O prazo de 30 minutos acabou e o pedido foi cancelado. Nada foi cobrado.
             </p>
             <div className="chk-acoes">
-              <Button onClick={() => eventBus.emit('navegar', { rota: '/' })}>Voltar à loja</Button>
+              <Button onClick={() => void executar(recomecar)} disabled={ocupado}>
+                Refazer a compra
+              </Button>
+              <Button variante="secundario" onClick={() => eventBus.emit('navegar', { rota: '/' })}>
+                Voltar à loja
+              </Button>
             </div>
           </>
         ) : (
@@ -159,6 +201,9 @@ export function Pix() {
                   Simular pagamento
                 </Button>
               )}
+              <Button variante="ghost" onClick={() => void executar(trocarFormaDePagamento)} disabled={ocupado}>
+                Trocar forma de pagamento
+              </Button>
             </div>
             <p aria-live="polite" className="muted" style={{ margin: 0, minHeight: 24 }}>
               {copiado ? 'Código copiado.' : ''}

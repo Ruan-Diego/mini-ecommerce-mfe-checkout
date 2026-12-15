@@ -20,6 +20,11 @@ export function somarDiasUteis(inicio: Date, dias: number): Date {
 }
 
 const dataLonga = (d: Date) => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+/** "Pix", "Cartão final 1112 · 3× sem juros" ou "Cartão final 1112 · à vista". */
+const descreverPagamento = (p: Pagamento) => {
+  if (p.metodo === 'PIX') return 'Pix';
+  return `Cartão${p.finalCartao ? ` final ${p.finalCartao}` : ''} · ${p.parcelas > 1 ? `${p.parcelas}× sem juros` : 'à vista'}`;
+};
 const formatarCep = (cep: string) => (cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep);
 
 type Carga = { situacao: 'carregando' } | { situacao: 'erro'; mensagem: string } | { situacao: 'pronto'; pedido: Pedido; pagamento: Pagamento | null };
@@ -88,7 +93,7 @@ export function Confirmado() {
     <section className="wrap chk">
       <h1 className="h2">Pedido confirmado</h1>
       <p role="status" style={{ margin: 0 }}>
-        Obrigado pela compra! Seu pedido <strong className="chk-valor">#{pedido.id.slice(0, 8)}</strong> foi recebido.
+        Obrigado pela compra! Seu pedido <strong className="chk-valor">#{pedido.numero}</strong> foi recebido.
       </p>
 
       <div className="chk-grade">
@@ -110,7 +115,7 @@ export function Confirmado() {
             {pagamento && (
               <>
                 <h2 className="h3">Pagamento</h2>
-                <p style={{ margin: 0 }}>{pagamento.metodo === 'PIX' ? 'Pix' : 'Cartão'} · aprovado</p>
+                <p style={{ margin: 0 }}>{descreverPagamento(pagamento)}</p>
               </>
             )}
           </div>
@@ -142,6 +147,12 @@ export function Confirmado() {
               <dt>Subtotal</dt>
               <dd>{formatarPreco(pedido.subtotal)}</dd>
             </div>
+            {pedido.desconto > 0 && (
+              <div className="chk-desconto">
+                <dt>Desconto{pedido.cupom ? ` (${pedido.cupom})` : ''}</dt>
+                <dd>− {formatarPreco(pedido.desconto)}</dd>
+              </div>
+            )}
             <div>
               <dt>Frete</dt>
               <dd>{pedido.frete.valor === 0 ? 'Grátis' : formatarPreco(pedido.frete.valor)}</dd>
