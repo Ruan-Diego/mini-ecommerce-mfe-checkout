@@ -13,7 +13,12 @@ export function Etapas({ atual }: { atual: Etapa }) {
               {i < indice ? '✓' : i + 1}
             </span>
             {nome}
-            {i < indice && <span className="sr"> (concluída)</span>}
+            {i < indice && (
+              <>
+                {' '}
+                <span className="sr">(concluída)</span>
+              </>
+            )}
           </li>
         ))}
       </ol>

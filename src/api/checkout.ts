@@ -13,6 +13,8 @@ export interface FotoDoCarrinho {
   itens: ItemDoCarrinho[];
   quantidadeTotal: number;
   subtotal: number;
+  /** Cupom aplicado no carrinho; o pedido-service confere o desconto com o carrinho-service. */
+  cupom: { codigo: string } | null;
   desconto: number;
   total: number;
 }

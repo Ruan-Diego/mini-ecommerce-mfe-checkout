@@ -7,7 +7,7 @@ import { MatchersV3 } from '@pact-foundation/pact';
 import { obterFotoDoCarrinho } from '../checkout';
 import { AUTORIZACAO, JSON_UTF8, novoPact, obterToken, PRODUTO } from './apoio';
 
-const { eachLike, number, integer, string, uuid } = MatchersV3;
+const { eachLike, nullValue, number, integer, string, uuid } = MatchersV3;
 
 const provider = novoPact('carrinho-service');
 
@@ -38,6 +38,7 @@ describe('contrato mfe-checkout → carrinho-service', () => {
           }),
           quantidadeTotal: integer(2),
           subtotal: number(200.0),
+          cupom: nullValue(),
           desconto: number(0),
           total: number(200.0),
         },

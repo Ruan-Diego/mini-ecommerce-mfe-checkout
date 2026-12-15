@@ -17,6 +17,7 @@
 .chk-totais div{display:flex;justify-content:space-between;gap:var(--sp-4)}
 .chk-totais dt{color:var(--mu)}
 .chk-totais dd{margin:0;font-family:var(--fm)}
+.chk-desconto dd{color:var(--ac)}
 .chk-total dt,.chk-total dd{color:var(--tx);font:600 20px var(--fd)}
 .chk-skeleton{height:260px;border-radius:var(--r-lg);background:var(--s1);animation:chk-pulso 1.2s ease-in-out infinite}
 @keyframes chk-pulso{50%{opacity:.5}}
@@ -44,6 +45,9 @@
 .chk-aba:focus-visible,.chk-select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .chk-painel{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-5);border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--s1)}
 .chk-painel h2{margin:0}
+.chk-campo{display:flex;flex-direction:column;gap:var(--sp-2)}
+.chk-campo label{font:500 14px var(--fb)}
+.chk-select{min-height:var(--alvo);padding:0 var(--sp-4);border-radius:var(--r-md);border:1px solid var(--line2);background:var(--bg);color:var(--tx);font:16px var(--fb)}
 .chk-linha2{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
 .chk-recusa{padding:var(--sp-3) var(--sp-4);border:1px solid var(--bad);border-radius:var(--r-md);color:var(--bad)}
 .chk-recusa p{margin:0}

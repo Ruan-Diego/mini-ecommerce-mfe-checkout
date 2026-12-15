@@ -9,6 +9,7 @@ const LISTA = 'GET /pagamentos/pagamentos/pedido/ped-12345678';
 
 const PEDIDO = {
   id: 'ped-12345678-aaaa',
+  numero: 10482,
   status: 'PAGO',
   itens: [
     { produtoId: 'p1', nome: 'Esfera Chrome', precoUnitario: 100, quantidade: 2, subtotal: 200 },
@@ -17,10 +18,12 @@ const PEDIDO = {
   endereco: { destinatario: 'Ana Souza', cep: '01310100', logradouro: 'Avenida Paulista', numero: '1000', complemento: '', bairro: 'Bela Vista', cidade: 'São Paulo', uf: 'SP' },
   frete: { codigo: 'PADRAO', nome: 'Padrão', valor: 19.9, prazoDias: 6 },
   subtotal: 250,
-  total: 269.9,
+  cupom: 'MINI10',
+  desconto: 25,
+  total: 244.9,
   criadoEm: '2026-11-20T15:00:00Z', // sexta-feira
 };
-const PAGAMENTO = { id: 'pag-1', pedidoId: PEDIDO.id, metodo: 'CARTAO', valor: 269.9, status: 'APROVADO', transacaoId: 't', pixCodigo: null, pixExpiraEm: null, motivoRecusa: null };
+const PAGAMENTO = { id: 'pag-1', pedidoId: PEDIDO.id, metodo: 'CARTAO', parcelas: 3, finalCartao: '1112', valor: 244.9, status: 'APROVADO', transacaoId: 't', pixCodigo: null, pixExpiraEm: null, motivoRecusa: null };
 
 const rotas = () => ({ [CARRINHO]: { corpo: FOTO }, [PEDIDO_GET]: { corpo: PEDIDO }, [LISTA]: { corpo: [PAGAMENTO] } });
 
@@ -50,12 +53,13 @@ describe('tela Pedido confirmado', () => {
   it('mostra número, resumo, endereço, pagamento e a previsão de entrega', async () => {
     fetchFalso(rotas());
     montar('/checkout/confirmado/ped-12345678');
-    expect(await screen.findByText(/Obrigado pela compra/)).toHaveTextContent('#ped-1234');
+    expect(await screen.findByText(/Obrigado pela compra/)).toHaveTextContent('#10482');
     const resumo = screen.getByRole('complementary', { name: 'Resumo do pedido' });
     expect(resumo).toHaveTextContent('2× Esfera Chrome');
-    expect(resumo).toHaveTextContent('269,90');
+    expect(resumo).toHaveTextContent('244,90');
+    expect(resumo).toHaveTextContent(/Desconto \(MINI10\)−\s*R\$\s*25,00/);
     expect(screen.getByText(/Avenida Paulista, 1000/)).toBeInTheDocument();
-    expect(screen.getByText('Cartão · aprovado')).toBeInTheDocument();
+    expect(screen.getByText('Cartão final 1112 · 3× sem juros')).toBeInTheDocument();
     expect(screen.getByText(/Padrão, 6 dias úteis/)).toBeInTheDocument();
     expect(screen.getByText(/segunda-feira, 30 de novembro/)).toBeInTheDocument();
   });
