@@ -32,6 +32,7 @@ describe('tela Frete', () => {
     expect(await screen.findByRole('radio', { name: /Padrão/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /Expresso/ })).not.toBeChecked();
     expect(screen.getByText('Entrega em 6 dias úteis')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alterar endereço' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Etapas do checkout' }).querySelector('[aria-current="step"]')).toHaveTextContent('Frete');
 
     const cotacao = chamadas.find((c) => c.url.startsWith('/pedidos/fretes/cotacao'))!;
@@ -54,7 +55,7 @@ describe('tela Frete', () => {
   it('frete grátis aparece como Grátis e não soma no total', async () => {
     fetchFalso({ [CARRINHO]: { corpo: FOTO }, [COTACAO]: { corpo: [{ codigo: 'PADRAO', nome: 'Padrão', valor: 0, prazoDias: 6 }] } });
     await irParaOFrete();
-    expect(await screen.findByRole('radio', { name: /Padrão · Grátis/ })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: /Padrão Grátis/ })).toBeChecked();
     expect(within(screen.getByRole('complementary', { name: 'Resumo do pedido' })).getByText('Grátis')).toBeInTheDocument();
   });
 

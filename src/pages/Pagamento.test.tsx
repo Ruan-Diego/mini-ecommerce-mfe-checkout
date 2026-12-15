@@ -73,11 +73,11 @@ describe('tela Pagamento', () => {
   it('tem abas Cartão e Pix, com Cartão selecionada, e o botão mostra o total com frete', async () => {
     fetchFalso(rotas());
     await irParaOPagamento();
-    expect(await screen.findByRole('tab', { name: 'Cartão' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tab', { name: 'Cartão de crédito' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Pix' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('button', { name: /Pagar R\$\s*244,90/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Pix' }));
-    expect(screen.getByText(/O código vale 30 minutos/)).toBeInTheDocument();
+    expect(screen.getByText(/Ele vale 30 minutos/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Número do cartão')).not.toBeInTheDocument();
   });
 

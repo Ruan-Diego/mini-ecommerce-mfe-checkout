@@ -31,7 +31,7 @@ describe('validação do endereço', () => {
 describe('tela Endereço', () => {
   it('mostra etapas, resumo do pedido com os totais e o formulário (nenhum endereço salvo)', async () => {
     montar('/checkout/endereco');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Endereço de entrega');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Onde entregamos?');
     expect(await screen.findByLabelText('Destinatário')).toBeInTheDocument();
     const etapas = screen.getByRole('navigation', { name: 'Etapas do checkout' });
     expect(etapas.querySelector('[aria-current="step"]')).toHaveTextContent('Endereço');

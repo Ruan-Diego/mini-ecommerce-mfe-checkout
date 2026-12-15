@@ -39,14 +39,14 @@ describe('tela Aguardando Pix', () => {
     montar('/checkout/pix/ped-1');
     await assentar();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Aguardando pagamento via Pix');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pague com Pix');
     expect(screen.getByRole('img', { name: 'QR code do Pix' })).toBeInTheDocument();
     expect(screen.getByLabelText('Pix copia e cola')).toHaveValue('00020126580014br.gov.bcb.pix0136mini-ecommerce-fake');
     expect(screen.getByText(/269,90/)).toBeInTheDocument();
     expect(screen.getByRole('timer')).toHaveTextContent('30:00');
     await avancar(65_000);
     expect(screen.getByRole('timer')).toHaveTextContent('28:55');
-    expect(screen.getByText('Aguardando pagamento…')).toBeInTheDocument();
+    expect(screen.getByText('Aguardando pagamento')).toBeInTheDocument();
   });
 
   it('o botão Copiar coloca o código na área de transferência e avisa', async () => {
