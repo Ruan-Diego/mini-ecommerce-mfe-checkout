@@ -6,14 +6,22 @@ export function Etapas({ atual }: { atual: Etapa }) {
   const indice = ETAPAS.indexOf(atual);
   return (
     <nav aria-label="Etapas do checkout">
-      <ol className="chk-etapas">
+      <ol className="steps chk-etapas">
         {ETAPAS.map((nome, i) => (
-          <li key={nome} className={i < indice ? 'feita' : i === indice ? 'atual' : ''} aria-current={i === indice ? 'step' : undefined}>
-            <span className="chk-etapa-num" aria-hidden="true">
-              {i < indice ? '✓' : i + 1}
+          <li key={nome} className={`step${i < indice ? ' done' : i === indice ? ' on' : ''}`} aria-current={i === indice ? 'step' : undefined}>
+            <span className="bar" />
+            <span>
+              <span className="mono" aria-hidden="true">
+                0{i + 1}
+              </span>{' '}
+              {nome}
+              {i < indice && (
+                <>
+                  {' '}
+                  <span className="sr">(concluída)</span>
+                </>
+              )}
             </span>
-            {nome}
-            {i < indice && <span className="sr"> (concluída)</span>}
           </li>
         ))}
       </ol>

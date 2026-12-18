@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { EventBus } from '@ruan-diego/mini-event-contracts';
-import type { Endereco } from '../api/checkout';
+import type { Endereco, FotoDoCarrinho } from '../api/checkout';
 import type { ObterToken } from '../api/http';
 
 export interface OpcaoDeFrete {
@@ -16,14 +16,8 @@ export interface PedidoPendente {
   total: number;
   /** Resumo do que foi enviado (itens, endereço, frete): se mudar, o pedido antigo não serve mais. */
   assinatura: string;
-}
-
-/** Pedido já criado nesta compra: uma segunda tentativa de pagamento reaproveita o pedido em vez de criar outro. */
-export interface PedidoPendente {
-  id: string;
-  total: number;
-  /** Resumo do que foi enviado (itens, endereço, frete): se mudar, o pedido antigo não serve mais. */
-  assinatura: string;
+  /** Já existe um Pix em aberto para este pedido: ele só pode ser pago por esse Pix, ou cancelado. */
+  aguardandoPix?: boolean;
 }
 
 interface Estado {
@@ -39,6 +33,12 @@ interface Estado {
   escolherFrete: (f: OpcaoDeFrete | null) => void;
   pedidoPendente: PedidoPendente | null;
   guardarPedido: (p: PedidoPendente | null) => void;
+  /**
+   * O que estava no carrinho quando o pedido foi criado. Criar o pedido esvazia o carrinho no servidor; se o
+   * pagamento for recusado, é desta cópia que sai a nova tentativa, sem o cliente remontar o carrinho.
+   */
+  compra: FotoDoCarrinho | null;
+  guardarCompra: (f: FotoDoCarrinho | null) => void;
 }
 
 const Contexto = createContext<Estado | null>(null);
@@ -58,9 +58,12 @@ export function CheckoutProvider({ basePath, getToken, eventBus, children }: Pro
   const [endereco, escolherEndereco] = useState<Endereco | null>(null);
   const [frete, escolherFrete] = useState<OpcaoDeFrete | null>(null);
   const [pedidoPendente, guardarPedido] = useState<PedidoPendente | null>(null);
+  const [compra, guardarCompra] = useState<FotoDoCarrinho | null>(null);
   const valor = useMemo(
-    () => ({ basePath, getToken, eventBus, endereco, escolherEndereco, frete, escolherFrete, pedidoPendente, guardarPedido }),
-    [basePath, getToken, eventBus, endereco, frete, pedidoPendente],
+    () => ({
+      basePath, getToken, eventBus, endereco, escolherEndereco, frete, escolherFrete, pedidoPendente, guardarPedido, compra, guardarCompra,
+    }),
+    [basePath, getToken, eventBus, endereco, frete, pedidoPendente, compra],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

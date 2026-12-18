@@ -6,6 +6,10 @@ export interface Pagamento {
   id: string;
   pedidoId: string;
   metodo: 'CARTAO' | 'PIX';
+  /** 1 no Pix e no cartão à vista. */
+  parcelas: number;
+  /** Os 4 últimos dígitos; nulo no Pix. */
+  finalCartao: string | null;
   valor: number;
   status: StatusPagamento;
   transacaoId: string;
@@ -21,16 +25,21 @@ export interface Pagamento {
  * `POST /pagamentos`. O número do cartão vai só neste corpo (o servidor nunca o grava) e não é guardado em
  * nenhum estado fora do formulário. Cartão recusado volta 201 com `status: RECUSADO` e o motivo.
  */
+export interface DadosDoCartao {
+  numero: string;
+  parcelas: number;
+}
+
 export const pagar = (
   obterToken: ObterToken,
   pedidoId: string,
   valor: number,
   metodo: 'CARTAO' | 'PIX',
   chaveDeIdempotencia: string,
-  numeroCartao?: string,
+  cartao?: DadosDoCartao,
 ) =>
   chamar<Pagamento>('POST', '/pagamentos/pagamentos', obterToken, {
-    corpo: { pedidoId, valor, metodo, numeroCartao },
+    corpo: { pedidoId, valor, metodo, numeroCartao: cartao?.numero, parcelas: cartao?.parcelas },
     cabecalhos: { 'Idempotency-Key': chaveDeIdempotencia },
   });
 
