@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, ProductObject } from '@ruan-diego/mini-design-system';
+import { Button } from '@ruan-diego/mini-design-system';
 import { obterPedido, type Pedido } from '../api/pedidos';
 import { pagamentosDoPedido, type Pagamento } from '../api/pagamentos';
 import { useCheckout } from '../estado/CheckoutContext';
@@ -59,7 +59,10 @@ export function Confirmado() {
   if (carga.situacao === 'carregando') {
     return (
       <section className="wrap chk">
-        <div className="chk-skeleton" role="status" aria-label="Carregando o pedido" />
+        <div className="chk-centro chk-skeleton-confirmado" role="status" aria-label="Carregando o pedido">
+          <div className="chk-skeleton chk-skeleton-titulo" />
+          <div className="chk-skeleton chk-skeleton-recibo" />
+        </div>
       </section>
     );
   }
@@ -89,21 +92,15 @@ export function Confirmado() {
   const e = pedido.endereco;
 
   return (
-    <div className="page dots">
-      <div className="glow chk-brilho chk-brilho-alto" />
       <section className="wrap chk chk-centro">
         <div className="chk-selo" aria-hidden="true">
-          <div className="orbit chk-selo-orbita" />
-          <ProductObject material="lime" style={{ width: '52%' }} />
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0c0d10" strokeWidth="2.6">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
             <path d="m5 12 5 5 9-10" />
           </svg>
         </div>
-        <h1 className="h1 chk-confirmado">
-          Pedido <span className="ac">confirmado.</span>
-        </h1>
+        <h1 className="h2 chk-titulo-grande">Pedido confirmado</h1>
         <p role="status" className="muted chk-chamada">
-          Obrigado pela compra! Acompanhe cada mudança do pedido <strong className="chk-valor chk-numero">#{pedido.numero}</strong> em Meus pedidos.
+          Obrigado pela compra! O número do pedido é <strong className="chk-numero">#{pedido.numero}</strong>.
         </p>
         <div className="chk-acoes">
           <Button onClick={() => eventBus.emit('navegar', { rota: `/conta/pedidos/${pedido.id}` })}>Acompanhar pedido</Button>
@@ -114,7 +111,7 @@ export function Confirmado() {
 
         <section className="card chk-recibo" aria-label="Resumo do pedido">
           <div>
-            <h2 className="eyebrow">Itens</h2>
+            <h2 className="h4">Itens</h2>
             <ul className="chk-itens">
               {pedido.itens.map((item) => (
                 <li key={item.produtoId}>
@@ -127,7 +124,7 @@ export function Confirmado() {
             </ul>
           </div>
           <div>
-            <h2 className="eyebrow">Entrega</h2>
+            <h2 className="h4">Entrega</h2>
             <p>
               {e.destinatario}
               <br />
@@ -141,7 +138,7 @@ export function Confirmado() {
             </p>
           </div>
           <div>
-            <h2 className="eyebrow">Pagamento</h2>
+            <h2 className="h4">Pagamento</h2>
             {pagamento && <p>{descreverPagamento(pagamento)}</p>}
             <dl className="chk-totais">
             <div>
@@ -166,6 +163,5 @@ export function Confirmado() {
           </div>
         </section>
       </section>
-    </div>
   );
 }

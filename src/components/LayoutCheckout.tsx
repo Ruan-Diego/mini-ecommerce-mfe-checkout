@@ -26,27 +26,49 @@ export function LayoutCheckout({ etapa, titulo, children }: Props) {
     <section className="wrap chk">
       <Etapas atual={etapa} />
       <h1 className="h2">{titulo}</h1>
-      <Conteudo estado={estado} frete={frete} entregaEm={etapa === 'Pagamento' ? endereco : null} irParaLoja={() => eventBus.emit('navegar', { rota: '/' })}>
+      <Conteudo etapa={etapa} estado={estado} frete={frete} entregaEm={etapa === 'Pagamento' ? endereco : null} irParaLoja={() => eventBus.emit('navegar', { rota: '/' })}>
         {children}
       </Conteudo>
     </section>
   );
 }
 
+/** Endereço e duas opções de frete. A cotação usa o mesmo desenho, então a troca de uma espera pela outra não aparece. */
+export function EsqueletoDoFrete() {
+  return (
+    <div className="chk-principal">
+      <div className="chk-skeleton chk-skeleton-destino" />
+      <div className="chk-lista">
+        <div className="chk-skeleton chk-skeleton-opcao" />
+        <div className="chk-skeleton chk-skeleton-opcao" />
+      </div>
+    </div>
+  );
+}
+
 function Conteudo({
+  etapa,
   estado,
   frete,
   entregaEm,
   irParaLoja,
   children,
 }: {
+  etapa: Etapa;
   estado: EstadoFoto;
   frete: ReturnType<typeof useCheckout>['frete'];
   entregaEm: Endereco | null;
   irParaLoja: () => void;
   children: Props['children'];
 }) {
-  if (estado.situacao === 'carregando') return <div className="chk-skeleton" role="status" aria-label="Carregando o carrinho" />;
+  if (estado.situacao === 'carregando') {
+    return (
+      <div className="chk-grade" role="status" aria-label="Carregando o carrinho">
+        {etapa === 'Frete' ? <EsqueletoDoFrete /> : <div className="chk-skeleton chk-skeleton-form" />}
+        <div className="chk-skeleton chk-skeleton-resumo" />
+      </div>
+    );
+  }
   if (estado.situacao === 'erro') {
     return (
       <div className="chk-erro" role="alert">

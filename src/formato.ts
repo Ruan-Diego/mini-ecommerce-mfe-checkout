@@ -13,4 +13,3 @@ export const formatarPreco = (valor: number) => valor.toLocaleString('pt-BR', { 
 export const totalDaCompra = (foto: { subtotal: number; desconto: number }, frete: { valor: number } | null) =>
   Math.round((foto.subtotal - foto.desconto + (frete?.valor ?? 0)) * 100) / 100;
 
-export const textoItens = (quantidade: number) => `${quantidade} ${quantidade === 1 ? 'item' : 'itens'}`;

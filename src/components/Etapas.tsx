@@ -11,9 +11,6 @@ export function Etapas({ atual }: { atual: Etapa }) {
           <li key={nome} className={`step${i < indice ? ' done' : i === indice ? ' on' : ''}`} aria-current={i === indice ? 'step' : undefined}>
             <span className="bar" />
             <span>
-              <span className="mono" aria-hidden="true">
-                0{i + 1}
-              </span>{' '}
               {nome}
               {i < indice && (
                 <>

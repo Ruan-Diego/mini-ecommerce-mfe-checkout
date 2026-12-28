@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Pill } from '@ruan-diego/mini-design-system';
+import { Button } from '@ruan-diego/mini-design-system';
 import { pagamentosDoPedido, simularPagamentoPix, type Pagamento } from '../api/pagamentos';
 import { cancelarPedido, obterPedido } from '../api/pedidos';
 import { QrCode } from '../components/QrCode';
@@ -165,17 +165,7 @@ export function Pix() {
   }
 
   return (
-    <div className="page dots">
-      <div className="glow chk-brilho" />
       <section className="wrap chk chk-centro">
-        {!expirado && (
-          <div role="status">
-            <Pill tom="aviso">
-              <span className="chk-ponto" aria-hidden="true" />
-              Aguardando pagamento
-            </Pill>
-          </div>
-        )}
         <h1 className="h2 chk-titulo-grande">{expirado ? 'Pix expirado' : 'Pague com Pix'}</h1>
         {expirado ? (
           <>
@@ -187,13 +177,13 @@ export function Pix() {
                 Refazer a compra
               </Button>
               <Button variante="secundario" onClick={() => eventBus.emit('navegar', { rota: '/' })}>
-                Voltar à loja
+                Voltar para a loja
               </Button>
             </div>
           </>
         ) : (
           <>
-            <p className="muted chk-chamada">Abra o app do seu banco, escolha Pix e escaneie o código. A confirmação aparece aqui sozinha.</p>
+            <p className="muted chk-chamada">Escaneie o código no app do seu banco. Esta página avança sozinha quando o pagamento for confirmado.</p>
             <div className="card chk-pix">
               {pagamento.pixCodigo && <QrCode texto={pagamento.pixCodigo} rotulo="QR code do Pix" />}
               <div className="chk-pix-dados">
@@ -233,7 +223,6 @@ export function Pix() {
                 Trocar forma de pagamento
               </Button>
             </div>
-            <p className="muted mono chk-nota">Consultando o status a cada {INTERVALO_DA_CONSULTA_MS / 1000} segundos</p>
           </>
         )}
         {erro && (
@@ -242,6 +231,5 @@ export function Pix() {
           </p>
         )}
       </section>
-    </div>
   );
 }

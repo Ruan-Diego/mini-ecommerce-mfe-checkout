@@ -77,7 +77,7 @@ describe('tela Pagamento', () => {
     expect(screen.getByRole('tab', { name: 'Pix' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('button', { name: /Pagar R\$\s*244,90/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Pix' }));
-    expect(screen.getByText(/Ele vale 30 minutos/)).toBeInTheDocument();
+    expect(screen.getByText(/Eles valem 30 minutos/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Número do cartão')).not.toBeInTheDocument();
   });
 

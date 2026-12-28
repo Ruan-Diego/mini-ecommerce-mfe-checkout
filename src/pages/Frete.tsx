@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '@ruan-diego/mini-design-system';
 import { cotarFrete, itensDaCotacao } from '../api/frete';
 import type { Endereco, FotoDoCarrinho } from '../api/checkout';
-import { LayoutCheckout } from '../components/LayoutCheckout';
+import { EsqueletoDoFrete, LayoutCheckout } from '../components/LayoutCheckout';
 import { useCheckout, type OpcaoDeFrete } from '../estado/CheckoutContext';
 import { enderecoEmUmaLinha, formatarPreco, prazoEmDias } from '../formato';
 
@@ -12,7 +12,7 @@ export function Frete() {
   const { endereco, basePath } = useCheckout();
   if (!endereco) return <Navigate to={`${basePath}/endereco`} replace />;
   return (
-    <LayoutCheckout etapa="Frete" titulo="Como prefere receber?">
+    <LayoutCheckout etapa="Frete" titulo="Opções de frete">
       {(foto) => <Opcoes foto={foto} endereco={endereco} />}
     </LayoutCheckout>
   );
@@ -47,7 +47,7 @@ function Opcoes({ foto, endereco }: { foto: FotoDoCarrinho; endereco: Endereco }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getToken, cep, itens, foto.subtotal, tentativa]);
 
-  if (cotacao.situacao === 'carregando') return <div className="chk-skeleton" role="status" aria-label="Calculando o frete" />;
+  if (cotacao.situacao === 'carregando') return <div role="status" aria-label="Calculando o frete"><EsqueletoDoFrete /></div>;
 
   if (cotacao.situacao === 'erro') {
     return (
