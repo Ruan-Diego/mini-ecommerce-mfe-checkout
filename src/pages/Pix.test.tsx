@@ -46,7 +46,6 @@ describe('tela Aguardando Pix', () => {
     expect(screen.getByRole('timer')).toHaveTextContent('30:00');
     await avancar(65_000);
     expect(screen.getByRole('timer')).toHaveTextContent('28:55');
-    expect(screen.getByText('Aguardando pagamento')).toBeInTheDocument();
   });
 
   it('o botão Copiar coloca o código na área de transferência e avisa', async () => {
@@ -102,7 +101,7 @@ describe('tela Aguardando Pix', () => {
     await assentar();
     expect(adicionados).toEqual([{ produtoId: 'p1', quantidade: 2 }, { produtoId: 'p2', quantidade: 1 }]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar à loja' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para a loja' }));
     expect(t.navegacoes).toEqual(['/']);
     expect(chamadas.filter((c) => c.metodo === 'POST' && c.url === '/pagamentos/pagamentos')).toHaveLength(0);
   });

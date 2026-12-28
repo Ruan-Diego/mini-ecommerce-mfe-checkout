@@ -7,7 +7,7 @@ describe('mfe-checkout', () => {
   it('renderiza a primeira tela a partir do basePath', () => {
     fetchFalso({ [CARRINHO]: { corpo: FOTO } });
     montar('/checkout/endereco');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Onde entregamos?');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Endereço de entrega');
   });
 
   it('a raiz do MFE redireciona para o endereço', async () => {

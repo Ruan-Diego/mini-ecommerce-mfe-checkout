@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Button, Input, Pill, ProductObject } from '@ruan-diego/mini-design-system';
+import { Button, Input } from '@ruan-diego/mini-design-system';
 import type { FotoDoCarrinho } from '../api/checkout';
 import { criarPedido, novaChaveDeIdempotencia } from '../api/pedidos';
 import { ErroDeApi } from '../api/http';
@@ -167,7 +167,6 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
       <div role="tabpanel" id="painel-pagamento" aria-labelledby={`aba-${metodo}`} className="chk-painel">
         {metodo === 'CARTAO' ? (
           <div className="chk-cartao">
-            <div className="chk-cartao-campos">
               {campo('numero', 'Número do cartão', {
                 inputMode: 'numeric',
                 autoComplete: 'cc-number',
@@ -199,23 +198,15 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
                   ))}
                 </select>
               </div>
-            </div>
-            <CartaoDesenhado campos={campos} />
+            <p className="muted chk-nota">A loja guarda só os 4 últimos dígitos do cartão.</p>
           </div>
         ) : (
-          <div className="chk-pix-aviso">
-            <ProductObject material="lime" style={{ width: 72 }} />
-            <p>
-              <span className="h4">Pagamento instantâneo</span>
-              <span className="muted">Ao confirmar, geramos um QR code e um código copia e cola. Ele vale 30 minutos.</span>
-            </p>
-          </div>
+          <p className="chk-pix-aviso">O QR code e o código copia e cola aparecem depois que você confirmar. Eles valem 30 minutos.</p>
         )}
       </div>
 
       {mensagem && (
         <div className="chk-recusa" role="alert">
-          {mensagem.tipo === 'recusa' && <Pill tom="erro">Recusado</Pill>}
           <p>
             {mensagem.tipo === 'recusa' && `Pagamento recusado: ${mensagem.texto}. Nada foi cobrado. Confira os dados ou use outra forma de pagamento.`}
             {mensagem.tipo === 'cancelado' && `O pedido anterior foi cancelado: ${mensagem.texto}. Você pode tentar de novo com os mesmos itens.`}
@@ -244,25 +235,6 @@ function Formulario({ foto }: { foto: FotoDoCarrinho }) {
           )}
         </Button>
       </div>
-
-      <p className="muted chk-nota">Os dados do cartão vão direto ao gateway de pagamento e não são salvos na loja.</p>
     </form>
-  );
-}
-
-/** Cartão ao lado do formulário, que acompanha o que é digitado. Decorativo: os campos já dizem tudo isso. */
-function CartaoDesenhado({ campos }: { campos: CamposCartao }) {
-  return (
-    <div className="chk-plastico" aria-hidden="true">
-      <ProductObject className="chk-plastico-objeto" />
-      <span className="logo">
-        mini<span className="ac">.</span>
-      </span>
-      <span className="mono chk-plastico-numero">•••• •••• •••• {soDigitos(campos.numero).slice(12, 16).padEnd(4, '•')}</span>
-      <span className="chk-plastico-rodape">
-        <span>{campos.nome.trim().toUpperCase() || 'SEU NOME'}</span>
-        <span>{campos.validade || 'MM/AA'}</span>
-      </span>
-    </div>
   );
 }

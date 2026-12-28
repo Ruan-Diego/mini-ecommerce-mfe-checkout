@@ -1,5 +1,5 @@
 import type { Endereco, FotoDoCarrinho } from '../api/checkout';
-import { enderecoEmUmaLinha, formatarPreco, prazoEmDias, textoItens, totalDaCompra } from '../formato';
+import { enderecoEmUmaLinha, formatarPreco, prazoEmDias, totalDaCompra } from '../formato';
 import type { OpcaoDeFrete } from '../estado/CheckoutContext';
 
 interface Props {
@@ -15,9 +15,6 @@ export function Resumo({ foto, frete, entregaEm }: Props) {
   return (
     <aside className="chk-resumo" aria-label="Resumo do pedido">
       <h2 className="h3">Seu pedido</h2>
-      <p className="muted" style={{ margin: 0 }}>
-        {textoItens(foto.quantidadeTotal)}
-      </p>
       <ul className="chk-itens">
         {foto.itens.map((item) => (
           <li key={item.produtoId}>

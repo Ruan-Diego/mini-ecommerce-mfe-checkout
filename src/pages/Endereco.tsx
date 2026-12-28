@@ -22,7 +22,7 @@ const rotulo = (e: EnderecoDados) =>
 /** Etapa 1: escolher um endereço salvo ou preencher um novo. Seguir leva ao frete. */
 export function Endereco() {
   return (
-    <LayoutCheckout etapa="Endereço" titulo="Onde entregamos?">
+    <LayoutCheckout etapa="Endereço" titulo="Endereço de entrega">
       {() => <Escolha />}
     </LayoutCheckout>
   );
